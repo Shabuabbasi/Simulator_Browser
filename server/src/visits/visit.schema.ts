@@ -20,7 +20,7 @@ export class Visit {
   @Prop({ required: true }) title: string;
   /** False when there was nothing at that address. */
   @Prop({ required: true }) found: boolean;
-  @Prop({ required: true, enum: VIA }) via: Via;
+  @Prop({ type: String, required: true, enum: VIA }) via: Via;
   @Prop({ required: true }) at: Date;
 }
 

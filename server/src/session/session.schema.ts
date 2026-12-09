@@ -22,7 +22,7 @@ const SearchResultSnapshotSchema = SchemaFactory.createForClass(SearchResultSnap
 export class SessionEntry {
   /** `<personId>:<seq>`; stable for the life of the entry. */
   @Prop({ required: true }) id: string;
-  @Prop({ required: true, enum: ENTRY_KINDS }) kind: EntryKind;
+  @Prop({ type: String, required: true, enum: ENTRY_KINDS }) kind: EntryKind;
   /** Normalised address, or what was typed for a nowhere page. Empty for search. */
   @Prop({ default: '' }) address: string;
   @Prop() pageId?: string;
