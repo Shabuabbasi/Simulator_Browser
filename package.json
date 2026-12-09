@@ -1,0 +1,10 @@
+{
+  "name": "browser-simulator",
+  "private": true,
+  "scripts": {
+    "seed": "npm --prefix server run seed",
+    "dev:server": "npm --prefix server run start:dev",
+    "dev:client": "npm --prefix client run dev",
+    "test": "npm --prefix server test && npm --prefix client test"
+  }
+}
