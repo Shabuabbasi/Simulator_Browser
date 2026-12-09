@@ -16,19 +16,21 @@ export function StartView({ people, personId, onOpen }: Props) {
   useEffect(() => {
     api.sites().then(setSites).catch(() => setSites([]));
   }, []);
-  const name = people.find((p) => p.id === personId)?.name ?? personId;
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? id;
   return (
     <div className="start">
-      <p className="eyebrow">New window</p>
-      <h1>{name} has not been anywhere yet</h1>
-      <p>Type an address above, search for something written on a page, or begin with one of these.</p>
+      <h1>{nameOf(personId)} has not been anywhere yet</h1>
+      <p>Type an address above, search for a word written on a page, or begin with one of these sites.</p>
       <ul className="start-list">
         {(sites ?? []).map((s) => (
           <li key={s.address}>
-            <button type="button" className="link" onClick={() => onOpen(s.address)}>
-              {s.title}
+            <button type="button" className="start-row" onClick={() => onOpen(s.address)}>
+              <span className="start-main">
+                <span className="start-title">{s.title}</span>
+                <span className="start-address">{s.address}</span>
+              </span>
+              <span className="start-by">{nameOf(s.authorId)}</span>
             </button>
-            <span className="start-address">{s.address}</span>
           </li>
         ))}
       </ul>

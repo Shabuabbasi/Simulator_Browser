@@ -145,7 +145,7 @@ export function PublishDialog({ open, people, defaultAuthorId, initialAddress, o
               <textarea
                 value={html}
                 onChange={(e) => setHtml(e.target.value)}
-                rows={10}
+                rows={8}
                 spellCheck={false}
                 className="mono"
                 placeholder="<h1>Hello</h1>"

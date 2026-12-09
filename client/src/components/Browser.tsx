@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBrowser } from "@/hooks/useBrowser";
 import { api } from "@/lib/api";
 import { deriveState, STATE_LABEL } from "@/lib/state";
@@ -12,16 +12,42 @@ import { PublishDialog } from "./PublishDialog";
 import { SearchResults } from "./SearchResults";
 import { StartView } from "./StartView";
 
+/** Line icons, one set: 24 grid drawn at 18px, 1.5 stroke. */
+const Icon = ({ size = 18, children }: { size?: number; children: ReactNode }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {children}
+  </svg>
+);
 const ArrowLeft = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-    <path d="M11 3.5 5.5 9l5.5 5.5M6 9h8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  <Icon>
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </Icon>
 );
-const ArrowRight = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-    <path d="M7 3.5 12.5 9 7 14.5M12 9H4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+const ArrowRight = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </Icon>
 );
+const SearchIcon = () => (
+  <Icon size={16}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </Icon>
+);
+
+/** One tick per stop in the back/forward stack. Long trails show a window around the current stop. */
+function Trail({ index, length }: { index: number; length: number }) {
+  const MAX = 48;
+  const start = length > MAX ? Math.max(0, Math.min(index - Math.floor(MAX / 2), length - MAX)) : 0;
+  const end = Math.min(length, start + MAX);
+  const ticks = [];
+  for (let i = start; i < end; i++) ticks.push(<i key={i} className={i === index ? "is-here" : i > index ? "is-ahead" : undefined} />);
+  return (
+    <span className="trail" aria-hidden>
+      {ticks}
+    </span>
+  );
+}
 
 export function Browser({ initialPersonId }: { initialPersonId?: string }) {
   const [people, setPeople] = useState<Person[]>([]);
@@ -155,8 +181,8 @@ export function Browser({ initialPersonId }: { initialPersonId?: string }) {
               autoComplete="off"
               disabled={!personId}
             />
-            <button type="submit" className="btn btn-go" disabled={!personId || busy || !draft.trim()}>
-              Go
+            <button type="submit" className="go" aria-label="Go" title="Go" disabled={!personId || busy || !draft.trim()}>
+              <ArrowRight size={16} />
             </button>
           </form>
 
@@ -171,12 +197,15 @@ export function Browser({ initialPersonId }: { initialPersonId?: string }) {
             <label className="visually-hidden" htmlFor="search">
               Search every page
             </label>
+            <span className="search-icon">
+              <SearchIcon />
+            </span>
             <input
               id="search"
               className="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search every page"
+              placeholder="Search"
               disabled={!personId}
             />
           </form>
@@ -208,18 +237,21 @@ export function Browser({ initialPersonId }: { initialPersonId?: string }) {
           </span>
           {current?.kind === "page" && current.page && (
             <span className="status-meta">
-              revision {current.page.rev} by {authorName(current.page.authorId)}
+              Revision {current.page.rev} by {authorName(current.page.authorId)}
               {current.priorVisits > 0 && ` · visited ${current.priorVisits} ${current.priorVisits === 1 ? "time" : "times"} before`}
             </span>
           )}
           {current?.kind === "nowhere" && current.priorVisits > 0 && (
             <span className="status-meta">
-              tried {current.priorVisits} {current.priorVisits === 1 ? "time" : "times"} before
+              Tried {current.priorVisits} {current.priorVisits === 1 ? "time" : "times"} before
             </span>
           )}
           {session && session.length > 0 && (
-            <span className="status-meta status-position">
-              stop {session.index + 1} of {session.length}
+            <span className="status-position" title={`Stop ${session.index + 1} of ${session.length} in this trail`}>
+              <Trail index={session.index} length={session.length} />
+              <span className="status-count">
+                {session.index + 1} of {session.length}
+              </span>
             </span>
           )}
         </div>
