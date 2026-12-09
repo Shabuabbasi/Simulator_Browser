@@ -14,6 +14,8 @@ export class Visit {
   /** `<personId>:<entry id>`, deterministic and unique. */
   @Prop({ type: String }) _id: string;
   @Prop({ required: true }) personId: string;
+  /** Per-person arrival counter; breaks ties between visits in the same millisecond. */
+  @Prop({ required: true }) seq: number;
   /** Normalised address, or whatever was typed when it was not a valid address. */
   @Prop({ required: true }) address: string;
   /** The title that was shown (the address itself for a nowhere page). */
@@ -26,4 +28,5 @@ export class Visit {
 
 export type VisitDocument = HydratedDocument<Visit>;
 export const VisitSchema = SchemaFactory.createForClass(Visit);
-VisitSchema.index({ personId: 1, at: -1, _id: -1 });
+VisitSchema.index({ personId: 1, at: -1, seq: -1 });
+

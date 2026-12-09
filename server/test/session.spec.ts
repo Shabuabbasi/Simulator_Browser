@@ -145,6 +145,18 @@ describe('session: back, forward and what they restore', () => {
     });
   });
 
+  it('counts how many times the person had been to an address before this arrival', async () => {
+    await publish('counted.zz', '<p>x</p>');
+    expect((await go('bo', 'counted.zz').expect(200)).body.current.priorVisits).toBe(0);
+    await go('bo', 'a.zz');
+    expect((await go('bo', 'counted.zz').expect(200)).body.current.priorVisits).toBe(1);
+    ctx.clock.advance(1000);
+    expect((await go('bo', 'counted.zz').expect(200)).body.current.priorVisits).toBe(2);
+    // going back to an earlier entry reports what was true when it was reached
+    await back('bo');
+    expect((await session('bo')).current.priorVisits).toBe(1);
+  });
+
   describe('addresses that lead nowhere', () => {
     it('records a nowhere entry and a not-found visit for a valid but unpublished address', async () => {
       const s = (await go('bo', 'leviathan.zz', 'link').expect(200)).body;
@@ -222,3 +234,4 @@ describe('session: back, forward and what they restore', () => {
     });
   });
 });
+

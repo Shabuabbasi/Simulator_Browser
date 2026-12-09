@@ -66,7 +66,18 @@ describe('publishing', () => {
     ]);
   });
 
+  it('previews the sanitised result without saving anything', async () => {
+    const res = await request(server())
+      .post('/sites/preview')
+      .send({ address: 'Preview.zz', html: '<title>T</title><p onclick=alert(1)>hi</p><script>x</script><style>p{color:red}</style>' })
+      .expect(200);
+    expect(res.body).toEqual({ address: 'preview.zz', title: 'T', html: '<p>hi</p>', css: 'p{color:red}' });
+    const sites = await request(server()).get('/sites').expect(200);
+    expect(sites.body.some((s: { address: string }) => s.address === 'preview.zz')).toBe(false);
+  });
+
   it('404s for a page that does not exist', async () => {
     await request(server()).get('/pages/nope.zz@1').expect(404);
   });
 });
+

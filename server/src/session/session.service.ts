@@ -18,6 +18,8 @@ export interface EntryView {
   pageId?: string;
   title: string;
   scrollY: number;
+  /** Times this person had arrived at this address before this entry (0 for search). */
+  priorVisits: number;
   query?: string;
   results?: { address: string; pageId: string; title: string; snippet: string }[];
   at: string;
@@ -37,6 +39,9 @@ export interface SessionView {
 
 type NewEntry = Pick<SessionEntry, 'kind' | 'address' | 'title'> &
   Partial<Pick<SessionEntry, 'pageId' | 'query' | 'results'>>;
+
+/** Entry ids are <personId>:<seq>; seq orders a person's arrivals. */
+const seqOf = (entry: SessionEntry) => Number(entry.id.slice(entry.id.lastIndexOf(':') + 1));
 
 const stale = () =>
   new ConflictException('The browser moved in another window. Reloaded the latest state.');
@@ -87,6 +92,7 @@ export class SessionService {
     await this.visits.record({
       _id: entry.id,
       personId,
+      seq: seqOf(entry),
       address: entry.address,
       title: entry.title,
       found,
@@ -202,6 +208,7 @@ export class SessionService {
         pageId: entry.pageId,
         title: entry.title,
         scrollY: entry.scrollY ?? 0,
+        priorVisits: entry.kind === 'search' ? 0 : await this.visits.countBefore(session._id, entry.address, seqOf(entry)),
         query: entry.query,
         results: entry.results?.map((r) => ({ address: r.address, pageId: r.pageId, title: r.title, snippet: r.snippet })),
         at: entry.at.toISOString(),
@@ -222,3 +229,5 @@ export class SessionService {
     };
   }
 }
+
+

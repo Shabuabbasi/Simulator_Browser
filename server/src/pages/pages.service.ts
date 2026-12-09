@@ -75,6 +75,18 @@ export class PagesService {
     }));
   }
 
+  /** What a page would look like once sanitised, without saving anything. */
+  preview(input: { address?: string; title?: string; html: string }) {
+    const raw = input.html ?? '';
+    if (raw.length > MAX_HTML_LENGTH) {
+      throw new BadRequestException(`HTML is limited to ${MAX_HTML_LENGTH.toLocaleString('en')} characters`);
+    }
+    const parsed = parseAddress(input.address ?? '');
+    const clean = sanitizePage(raw, parsed.address);
+    const title = input.title?.trim() ? input.title.trim().slice(0, 200) : clean.title || parsed.address;
+    return { address: parsed.address, title, html: clean.html, css: clean.css };
+  }
+
   /**
    * Publish a page at an address. First publish claims the address for the
    * author; later publishes by the same author add a revision. Anyone else
@@ -145,3 +157,4 @@ export class PagesService {
     throw new ConflictException('Could not publish right now, please try again');
   }
 }
+

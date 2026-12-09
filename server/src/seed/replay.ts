@@ -60,9 +60,9 @@ export async function runSeed(
   const visits = get<VisitsService>(VisitsService);
 
   // 1. Start from nothing (collections, not the database, so indexes survive).
-  for (const m of Object.values(models)) {
-    await (m as Model<never>).deleteMany({});
-    await (m as Model<never>).syncIndexes();
+  for (const m of Object.values(models) as unknown as Model<Record<string, unknown>>[]) {
+    await m.deleteMany({});
+    await m.syncIndexes();
   }
 
   // 2. People.

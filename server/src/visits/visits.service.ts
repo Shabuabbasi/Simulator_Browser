@@ -28,17 +28,22 @@ export class VisitsService {
     await this.visits.replaceOne({ _id: visit._id }, visit, { upsert: true });
   }
 
-  /** Newest first, keyset-paginated on (at, _id) so inserts never shift pages. */
+  /** How many times this person had arrived at this address before arrival number `seq`. */
+  async countBefore(personId: string, address: string, seq: number): Promise<number> {
+    return this.visits.countDocuments({ personId, address, seq: { $lt: seq } });
+  }
+
+  /** Newest first, keyset-paginated on (at, seq) so inserts never shift pages. */
   async history(personId: string, before?: string, limit = 50): Promise<HistoryPage> {
     const size = Math.min(Math.max(Math.trunc(limit) || 50, 1), MAX_HISTORY_LIMIT);
     const filter: Record<string, unknown> = { personId };
     const cursor = before ? decodeCursor(before) : null;
     if (cursor) {
-      filter.$or = [{ at: { $lt: cursor.at } }, { at: cursor.at, _id: { $lt: cursor.id } }];
+      filter.$or = [{ at: { $lt: cursor.at } }, { at: cursor.at, seq: { $lt: cursor.seq } }];
     }
     const rows = await this.visits
       .find(filter)
-      .sort({ at: -1, _id: -1 })
+      .sort({ at: -1, seq: -1 })
       .limit(size + 1)
       .lean();
     const page = rows.slice(0, size);
@@ -52,22 +57,25 @@ export class VisitsService {
         via: v.via,
         at: v.at.toISOString(),
       })),
-      nextCursor: rows.length > size && last ? encodeCursor(last.at, last._id) : null,
+      nextCursor: rows.length > size && last ? encodeCursor(last.at, last.seq) : null,
     };
   }
 }
 
-function encodeCursor(at: Date, id: string): string {
-  return Buffer.from(`${at.getTime()}|${id}`).toString('base64url');
+function encodeCursor(at: Date, seq: number): string {
+  return Buffer.from(`${at.getTime()}|${seq}`).toString('base64url');
 }
 
-function decodeCursor(cursor: string): { at: Date; id: string } | null {
+function decodeCursor(cursor: string): { at: Date; seq: number } | null {
   try {
-    const [ms, ...rest] = Buffer.from(cursor, 'base64url').toString().split('|');
+    const [ms, seq] = Buffer.from(cursor, 'base64url').toString().split('|');
     const time = Number(ms);
-    if (!Number.isFinite(time) || rest.length === 0) return null;
-    return { at: new Date(time), id: rest.join('|') };
+    const n = Number(seq);
+    if (!Number.isFinite(time) || !Number.isFinite(n)) return null;
+    return { at: new Date(time), seq: n };
   } catch {
     return null;
   }
 }
+
+
